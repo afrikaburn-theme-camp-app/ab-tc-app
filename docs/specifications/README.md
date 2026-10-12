@@ -47,3 +47,4 @@ remain under [`../technical-spec/`](../technical-spec/README.md).
 | [`03-camp-roster-and-placement-notify.md`](03-camp-roster-and-placement-notify.md) | `approved` | roster logistics; placement notify | Spec 02 |
 | [`04-archive-former-camp-members.md`](04-archive-former-camp-members.md) | `approved` | membership archive | Spec 03 |
 | [`05-camp-shifts.md`](05-camp-shifts.md) | `approved` | `CORE-003` shifts | Spec 04 |
+| [`06-camp-onboarding-preset.md`](06-camp-onboarding-preset.md) | `in review` | `ONBOARD-019/020` | Spec 05 |
