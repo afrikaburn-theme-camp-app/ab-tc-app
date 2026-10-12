@@ -48,3 +48,4 @@ remain under [`../technical-spec/`](../technical-spec/README.md).
 | [`04-archive-former-camp-members.md`](04-archive-former-camp-members.md) | `approved` | membership archive | Spec 03 |
 | [`05-camp-shifts.md`](05-camp-shifts.md) | `approved` | `CORE-003` shifts | Spec 04 |
 | [`06-camp-onboarding-preset.md`](06-camp-onboarding-preset.md) | `approved` | `ONBOARD-019/020` | Spec 05 |
+| [`07-hardening-invite-revoke-id-retention.md`](07-hardening-invite-revoke-id-retention.md) | `in review` | `SEC-020`; invite revoke | Spec 06 |
