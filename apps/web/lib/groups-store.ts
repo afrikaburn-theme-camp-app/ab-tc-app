@@ -1032,12 +1032,16 @@ export async function leaveCamp(
       };
     }
   }
+  // Active rows only: an archive that lands between the role read above and
+  // this delete has made them a FORMER member, and that row and its history
+  // are the camp's to keep (CDB-036). Leaving then deletes nothing.
   await db()
     .delete(schema.memberships)
     .where(
       and(
         eq(schema.memberships.userId, userId),
         eq(schema.memberships.groupId, groupId),
+        activeMembership(),
       ),
     );
   return { ok: true };
