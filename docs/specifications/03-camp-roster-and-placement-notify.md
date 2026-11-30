@@ -134,3 +134,9 @@ These are review notes; they do **not** change Behaviour above.
 - **Gap (roster stats):** `deriveCampRosterStats` still counts deleted
   (sanitised) accounts; source `b3bcb7f` (#97) fixed that and is not ported
   here. Track as a follow-up.
+- **Gap (`CDB-033`, partial):** the roster identifies missing information only
+  as bio completeness (*Not started* / *In progress* / *Complete*, with a
+  "Bio not complete" filter). It does not name which fields are missing, and
+  a confirmed bio can still have empty optional fields. Naming missing bio
+  fields would show roster viewers something about the bio's contents, which
+  Behaviour §1 rules out; blank logistics show as "—" but have no filter.
