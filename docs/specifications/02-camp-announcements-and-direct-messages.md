@@ -3,18 +3,18 @@
 | Field                  | Value |
 | ---------------------- | ----- |
 | **Category**           | Product |
-| **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
+| **Doc status**         | `approved` — reviewed and approved as a Spec in #40 (2026-11-16); `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
 | **Requirement IDs**    | `COMM-008`, `COMM-012`, `COMM-018` |
-| **Owner / Updated**    | Repo maintainers, 2026-10-14 |
+| **Owner / Updated**    | Repo maintainers, 2026-11-30 |
 | **Depends on**         | Spec 01 / PR cluster-1 (`0030`) |
 
 ## Purpose
 
 Port the already-built cluster from `feature-source` PR #74 into this repo
 (migration `0031`). This Spec is the ratification contract for that port
-(Decision 017). It stays `in review` until a reviewer has reviewed it as a
-Spec; it is not approved by the code merging.
+(Decision 017). A reviewer reviewed and approved it as a Spec, separately from
+approving the code; it is not approved by the code merging.
 
 Camp announcements reuse the org bulletin spine with a camp `group_id`.
 Direct messages are 1:1 only, with blocks, disappearing-message timers, and an
