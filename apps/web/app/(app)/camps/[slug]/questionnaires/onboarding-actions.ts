@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm";
 import {
   canAuthorOnboarding,
   defaultOnboardingAudience,
+  hasProjectPermission,
+  ONBOARDING_GROUP_KINDS,
   validateOnboardingDefinition,
 } from "@quagga/core";
 import {
@@ -74,8 +76,7 @@ function questionnairesPath(slug: string): string {
 }
 
 export type OnboardingActionResult =
-  | { ok: true; activationId: string }
-  | { ok: false; error: string };
+  { ok: true; activationId: string } | { ok: false; error: string };
 
 const NOT_ALLOWED =
   "You can't write an onboarding for this camp — ask a lead or co-lead.";
@@ -85,6 +86,26 @@ const NOT_ALLOWED =
  * camps are undiscoverable) exists. A member already knows. */
 function refusalFor(perms: unknown): string {
   return perms ? NOT_ALLOWED : "Camp not found.";
+}
+
+/** The gate an action runs BEFORE it looks up a draft: could this caller author
+ * any onboarding in this camp at all? It is `canAuthorOnboarding` minus the
+ * audience/blocking check, which needs the stored draft and still runs after
+ * the lookup. Without it, the draft lookup's "already sent" reply answers a
+ * non-member — and so says that a (possibly free, undiscoverable) camp exists.
+ * Returns the refusal to send, or null to carry on. */
+function refusalBeforeDraftLookup(
+  perms: Awaited<ReturnType<typeof getMemberPermissions>>,
+  campKind: string,
+): string | null {
+  if (
+    perms &&
+    ONBOARDING_GROUP_KINDS.includes(campKind) &&
+    hasProjectPermission(perms, "manage_questionnaires")
+  ) {
+    return null;
+  }
+  return refusalFor(perms);
 }
 
 // --- Start from the preset -------------------------------------------------
@@ -145,13 +166,10 @@ const SaveInput = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     // A real calendar day: "2027-02-31" must not roll over to 3 March, and
     // "2027-13-01" must not reach the database as an Invalid Date.
-    .refine(
-      (d) => {
-        const t = Date.parse(`${d}T00:00:00.000Z`);
-        return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
-      },
-      "That date doesn't exist.",
-    )
+    .refine((d) => {
+      const t = Date.parse(`${d}T00:00:00.000Z`);
+      return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d;
+    }, "That date doesn't exist.")
     .nullable(),
 });
 
@@ -191,6 +209,11 @@ export async function saveOnboardingDraftAction(
   const user = await requireCampUser();
   const camp = await campForSlug(input.slug);
   if (!camp) return { ok: false, error: "Camp not found." };
+  // Permission FIRST (see refusalBeforeDraftLookup): no draft reply for a
+  // caller who may not author here.
+  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
+  const early = refusalBeforeDraftLookup(perms, camp.kind);
+  if (early) return { ok: false, error: early };
 
   const draft = await getOnboardingDraft(input.activationId, camp.id);
   if (!draft || draft.audience?.kind !== "project") {
@@ -204,7 +227,6 @@ export async function saveOnboardingDraftAction(
   if (!audience) {
     return { ok: false, error: "Pick at least one camp role to narrow to." };
   }
-  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
   if (
     !canAuthorOnboarding(
       perms,
@@ -264,11 +286,13 @@ export async function sendOnboardingAction(
   const user = await requireCampUser();
   const camp = await campForSlug(parsed.data.slug);
   if (!camp) return { ok: false, error: "Camp not found." };
+  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
+  const early = refusalBeforeDraftLookup(perms, camp.kind);
+  if (early) return { ok: false, error: early };
   const draft = await getOnboardingDraft(parsed.data.activationId, camp.id);
   if (!draft || draft.audience?.kind !== "project") {
     return { ok: false, error: "This onboarding has already been sent." };
   }
-  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
   if (
     !canAuthorOnboarding(
       perms,
@@ -309,11 +333,13 @@ export async function discardOnboardingDraftAction(
   const user = await requireCampUser();
   const camp = await campForSlug(parsed.data.slug);
   if (!camp) return { ok: false, error: "Camp not found." };
+  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
+  const early = refusalBeforeDraftLookup(perms, camp.kind);
+  if (early) return { ok: false, error: early };
   const draft = await getOnboardingDraft(parsed.data.activationId, camp.id);
   if (!draft || draft.audience?.kind !== "project") {
     return { ok: false, error: "Only an unsent draft can be discarded." };
   }
-  const { perms, baselineRoleId } = await authorContext(camp.id, user.id);
   if (
     !canAuthorOnboarding(
       perms,

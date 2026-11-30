@@ -30,13 +30,18 @@ const stubs = vi.hoisted(() => ({
   carried: null as unknown,
   thisEdition: [] as unknown[],
   prepared: 0,
+  draftLookups: 0,
 }));
 
 vi.mock("@/lib/session", () => ({
   requireCampUser: async () => ({ id: "user-1", email: "u@example.com" }),
 }));
 vi.mock("@/lib/edition", () => ({
-  getActiveEdition: async () => ({ id: "ed-2027", year: 2027, name: "AfrikaBurn 2027" }),
+  getActiveEdition: async () => ({
+    id: "ed-2027",
+    year: 2027,
+    name: "AfrikaBurn 2027",
+  }),
 }));
 vi.mock("@/lib/roles-store", () => ({
   getMemberPermissions: async () => stubs.perms,
@@ -51,7 +56,10 @@ vi.mock("@/lib/onboarding-store", () => ({
     stubs.created.push(i);
     return DRAFT;
   },
-  getOnboardingDraft: async () => stubs.draft,
+  getOnboardingDraft: async () => {
+    stubs.draftLookups += 1;
+    return stubs.draft;
+  },
   saveOnboardingDraft: async (i: unknown) => {
     stubs.saved.push(i);
     return { ok: true };
@@ -76,6 +84,7 @@ const {
   startOnboardingAction,
   saveOnboardingDraftAction,
   sendOnboardingAction,
+  discardOnboardingDraftAction,
   carryForwardOnboardingAction,
 } = await import("@/app/(app)/camps/[slug]/questionnaires/onboarding-actions");
 
@@ -85,7 +94,10 @@ const SCOPED_NO_BLOCK = {
   structuralRole: "member",
   rolePermissions: [
     {
-      manage_questionnaires: { audienceRoles: ["role-baseline"], mayBlock: false },
+      manage_questionnaires: {
+        audienceRoles: ["role-baseline"],
+        mayBlock: false,
+      },
     },
   ],
 };
@@ -130,6 +142,7 @@ beforeEach(() => {
   stubs.carried = null;
   stubs.thisEdition = [];
   stubs.prepared = 0;
+  stubs.draftLookups = 0;
 });
 
 describe("startOnboardingAction", () => {
@@ -248,7 +261,10 @@ describe("saveOnboardingDraftAction", () => {
   });
 
   it("rejects malformed input before touching anything", async () => {
-    const r = await saveOnboardingDraftAction({ slug: "x", activationId: "nope" });
+    const r = await saveOnboardingDraftAction({
+      slug: "x",
+      activationId: "nope",
+    });
     expect(r.ok).toBe(false);
     expect(dbMock.queries).toHaveLength(0);
   });
@@ -257,7 +273,10 @@ describe("saveOnboardingDraftAction", () => {
 describe("sendOnboardingAction", () => {
   it("sends the stored draft for a lead, into the active edition", async () => {
     dbMock.queue([{ id: CAMP, kind: "theme_camp", name: "The camp" }]);
-    const r = await sendOnboardingAction({ slug: "the-camp", activationId: DRAFT });
+    const r = await sendOnboardingAction({
+      slug: "the-camp",
+      activationId: DRAFT,
+    });
     expect(r).toMatchObject({ ok: true, sent: 4 });
     expect(stubs.sent[0]).toMatchObject({
       // The very row that was authorised is what gets sent.
@@ -271,9 +290,72 @@ describe("sendOnboardingAction", () => {
   it("refuses a plain member", async () => {
     stubs.perms = MEMBER;
     dbMock.queue([{ id: CAMP, kind: "theme_camp", name: "The camp" }]);
-    const r = await sendOnboardingAction({ slug: "the-camp", activationId: DRAFT });
+    const r = await sendOnboardingAction({
+      slug: "the-camp",
+      activationId: DRAFT,
+    });
     expect(r.ok).toBe(false);
     expect(stubs.sent).toHaveLength(0);
+  });
+});
+
+// The draft-taking actions must refuse BEFORE they look the draft up. If the
+// lookup ran first, a signed-in stranger posting any slug + a random UUID got
+// "already sent" for a real camp and "Camp not found." for a made-up one — an
+// existence oracle for free camps, which must stay undiscoverable.
+describe.each([
+  [
+    "saveOnboardingDraftAction",
+    (slug: string) => saveOnboardingDraftAction(saveInput({ slug })),
+  ],
+  [
+    "sendOnboardingAction",
+    (slug: string) => sendOnboardingAction({ slug, activationId: DRAFT }),
+  ],
+  [
+    "discardOnboardingDraftAction",
+    (slug: string) =>
+      discardOnboardingDraftAction({ slug, activationId: DRAFT }),
+  ],
+] as const)("%s — no existence oracle", (_name, act) => {
+  it.each([
+    ["no such draft", null],
+    ["a live draft", "stored"],
+  ] as const)(
+    "refuses a non-member exactly like an unknown slug (%s)",
+    async (_label, draft) => {
+      stubs.perms = null;
+      stubs.draft = draft ? storedDraft() : null;
+      dbMock.queue([{ id: CAMP, kind: "theme_camp", name: "The camp" }]);
+      const real = await act("the-camp");
+      dbMock.queue([]);
+      const unknown = await act("no-such-camp");
+      expect(unknown).toEqual({ ok: false, error: "Camp not found." });
+      expect(real).toEqual(unknown);
+      expect(stubs.draftLookups).toBe(0);
+      expect(stubs.saved).toHaveLength(0);
+      expect(stubs.sent).toHaveLength(0);
+    },
+  );
+
+  it("refuses a plain member without looking the draft up", async () => {
+    stubs.perms = MEMBER;
+    stubs.draft = null;
+    dbMock.queue([{ id: CAMP, kind: "theme_camp", name: "The camp" }]);
+    const r = await act("the-camp");
+    expect(r).toEqual({
+      ok: false,
+      error:
+        "You can't write an onboarding for this camp — ask a lead or co-lead.",
+    });
+    expect(stubs.draftLookups).toBe(0);
+  });
+
+  it("still lets a scoped author reach their draft", async () => {
+    stubs.perms = SCOPED_NO_BLOCK;
+    dbMock.queue([{ id: CAMP, kind: "theme_camp", name: "The camp" }]);
+    await act("the-camp");
+    expect(stubs.draftLookups).toBe(1);
   });
 });
 
