@@ -1,4 +1,4 @@
-// Camp roster operations (epic #55 — App Spec §4 CDB-011..014, CDB-030..033,
+// Camp roster operations (epic #55 — Requirements §4 CDB-011..014, CDB-030..033,
 // §5 STATS-017..019, STATS-022). PURE predicates, filters, aggregates,
 // validation and CSV serialisation — no DB, no I/O. The apps load memberships,
 // bios and logistics, pass them here, and render ONLY what comes back.
