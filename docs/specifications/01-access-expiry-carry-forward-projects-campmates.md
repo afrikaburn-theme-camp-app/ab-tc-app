@@ -3,17 +3,17 @@
 | Field                  | Value |
 | ---------------------- | ----- |
 | **Category**           | Product |
-| **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
+| **Doc status**         | `approved` — reviewed and approved as a Spec in #39 (2026-11-16); `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
 | **Requirement IDs**    | `SEC-019`; `PREVYR-001`, `PREVYR-009`, `PREVYR-010`, `PREVYR-014`; `CREATIVE-007`, `CREATIVE-014`, `CREATIVE-017`, `CREATIVE-019`; `CORE-002`, `CDB-007` |
-| **Owner / Updated**    | Repo maintainers, 2026-10-12 |
+| **Owner / Updated**    | Repo maintainers, 2026-11-30 |
 
 ## Purpose
 
 Port the already-built cluster from `feature-source` PR #73 into this repo.
-This Spec is the ratification contract for that port (Decision 017). It stays
-`in review` until a reviewer has reviewed it as a Spec; it is not approved by
-the code merging.
+This Spec is the ratification contract for that port (Decision 017). A reviewer
+reviewed and approved it as a Spec, separately from approving the code; it is
+not approved by the code merging.
 
 ## Behaviour (WHAT ships)
 

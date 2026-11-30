@@ -42,4 +42,4 @@ remain under [`../technical-spec/`](../technical-spec/README.md).
 
 | Spec | Status | Requirements (primary) |
 | ---- | ------ | ---------------------- |
-| [`01-access-expiry-carry-forward-projects-campmates.md`](01-access-expiry-carry-forward-projects-campmates.md) | `in review` | `SEC-019`, `PREVYR-*`, `CREATIVE-014/017/019`, `CORE-002`, `CDB-007` |
+| [`01-access-expiry-carry-forward-projects-campmates.md`](01-access-expiry-carry-forward-projects-campmates.md) | `approved` | `SEC-019`, `PREVYR-*`, `CREATIVE-014/017/019`, `CORE-002`, `CDB-007` |
