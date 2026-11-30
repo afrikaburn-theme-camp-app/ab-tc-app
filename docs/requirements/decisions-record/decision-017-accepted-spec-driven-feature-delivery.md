@@ -65,9 +65,17 @@ The Specification file format itself remains provisional until the Product Owner
 Raised in review of the first port-wave PR (#39), where the code was already
 built and tested in another repo and the Spec was written to ratify it.
 
-Decision point 3 is clarified, not reversed. The review phase MUST still
-happen, and objections MUST still be able to change the outcome. What this
-amendment adds is a second permitted path:
+**Why now.** This record's own review trigger ("after the first feature
+delivered under this process", Follow-up) has fired: #39 and #40 merged on
+2026-11-30 with Spec and implementation in one PR. This amendment ratifies
+that practice after the fact, rather than leaving it as an unwritten
+exception.
+
+**What it amends.** Decision points 2 ("written before implementation") and
+3 ("before build") are relaxed by this amendment; they are not merely
+clarified. The review phase MUST still happen, and objections MUST still be
+able to change the outcome. What changes is that the review may now complete
+alongside the build instead of strictly before it:
 
 - **Preferred (unchanged):** the Spec is `approved` in its own PR before the
   feature work starts, so an objection costs a document edit, not re-work.
@@ -82,3 +90,20 @@ amendment adds is a second permitted path:
 
 Point 5 is unchanged: no new behaviour or product feature without an approved
 Specification.
+
+**Who ratifies.** Decision Records are owned by the AfrikaBurn working group
+([`GOVERNANCE.md`](../../../GOVERNANCE.md)), so the working group ratifies
+this amendment. A maintainer's approval merges the PR that records it.
+
+### Alternatives considered
+
+- **Keep strict Spec-before-build for ported code** — rejected: the code
+  already exists and is tested; a Spec-only PR followed by a code-only PR
+  doubles the review load without letting an objection save any work it would
+  not save in a joint PR.
+- **Exempt ported code from Specs entirely** — rejected: it would let built
+  behaviour enter `main` with no readable, reviewed description, which is
+  exactly what point 5 forbids.
+- **Change the process through a README edit inside a feature PR** — rejected
+  in review of #39: an `accepted` Decision Record is changed deliberately, on
+  its own, so it can be accepted or rejected without touching feature code.
