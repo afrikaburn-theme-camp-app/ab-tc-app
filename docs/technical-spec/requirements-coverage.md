@@ -90,7 +90,7 @@ file to a questionnaire field, though not as camp-published media.
 
 ## 4. Camper database and camp list ⚠️
 
-**Requirement IDs:** ✅ CDB-027, CDB-035, CDB-037, CDB-038, CDB-040, CDB-041, CDB-043 · 🚧 CDB-031, CDB-032, CDB-039, CDB-042 · ❌ CDB-025, CDB-026, CDB-028, CDB-029, CDB-030, CDB-033, CDB-034, CDB-036 · ⚠️ CDB-001–CDB-024 _(Requirements §4)_
+**Requirement IDs:** ✅ CDB-027, CDB-030, CDB-031, CDB-032, CDB-035, CDB-037, CDB-038, CDB-040, CDB-041, CDB-043 · 🚧 CDB-011–CDB-014, CDB-033, CDB-039, CDB-042 · ❌ CDB-025, CDB-026, CDB-028, CDB-029, CDB-034, CDB-036 · ⚠️ CDB-001–CDB-010, CDB-015–CDB-024 _(Requirements §4)_
 
 Full detail and the Decision 008 drift note: [`03-burner-bio-and-profiles.md`](03-burner-bio-and-profiles.md).
 
@@ -101,6 +101,27 @@ filters camps and searches org accounts by username/email. CDB-039 (masked
 ID numbers) is 🚧 by convention here but is better read as "not built by
 design" — see the drift note in the feature doc; masking is not partially
 implemented, it is deliberately replaced by non-exposure.
+
+**Updated by port-wave cluster 3 (Spec 03).** Camp projects now have a
+roster (`/camps/[slug]/roster`) for members who hold `view_member_details` —
+see [Spec 03](../specifications/03-camp-roster-and-placement-notify.md).
+
+- 🚧 **CDB-011–014** (arrival, departure, build, strike) moved ⚠️ → 🚧: each
+  member records them for the current edition on their own membership
+  (`membership_logistics`); roster viewers of that project see them. They
+  are self-owned, not fields on an admin-managed camper record, so the
+  Decision 008 question still stands.
+- ✅ **CDB-030** (export camper lists) moved ❌ → ✅: roster CSV export, which
+  deliberately carries no phone, emergency contact, ID, medical note or
+  email.
+- ✅ **CDB-031/032** (filter/search campers) moved 🚧 → ✅: the roster filters
+  by structural role, project role and bio status, and searches by name or
+  username.
+- 🚧 **CDB-033** (identify missing information) moved ❌ → 🚧: the roster
+  shows and filters bio completeness (complete / incomplete / none); it does
+  not name which fields are missing.
+- ❌ **CDB-028** (edit camper records) stays ❌: members edit only their own
+  logistics; an admin editing another camper is out of scope.
 
 ## 4a. Camper communications
 
@@ -142,12 +163,22 @@ implemented, it is deliberately replaced by non-exposure.
 **Updated by port-wave cluster 2 (Spec 02).** COMM-008 and COMM-018 moved from ❌
 to 🚧; COMM-012 stays 🚧 with its gap description updated.
 
-## 5. Camper statistics ❌
+## 5. Camper statistics 🚧
 
-**Requirement IDs:** ❌ STATS-001–STATS-031 _(Requirements §5 — nothing built; distinct from the org-facing status board, [`17-org-status-board.md`](17-org-status-board.md))_
+**Requirement IDs:** 🚧 STATS-017, STATS-018, STATS-019, STATS-022, STATS-024, STATS-025 · ❌ STATS-001–STATS-016, STATS-020, STATS-021, STATS-023, STATS-026–STATS-031 _(Requirements §5 — distinct from the org-facing status board, [`17-org-status-board.md`](17-org-status-board.md))_
 
-Nothing built for camps. Counts things that do not exist yet (shifts, fees,
-tickets, passes).
+The camp roster shows a stats card (`deriveCampRosterStats`): total campers
+(STATS-017), new (STATS-018) and returning (STATS-019) campers from the bio's
+first-time flag, completed bios (STATS-022, read as bio completion rather
+than an onboarding flow), and build- and strike-team numbers (STATS-024/025)
+from members' own logistics. All six are 🚧: the counts still include
+deleted (sanitised) accounts — source fix `b3bcb7f` is not ported; see
+[Spec 03](../specifications/03-camp-roster-and-placement-notify.md). There
+are no per-camper statistics (STATS-001–016), and nothing counts things that
+do not exist yet (fees, shifts, tickets, passes).
+
+**Updated by port-wave cluster 3 (Spec 03).** STATS-017/018/019/022/024/025
+moved from ❌ to 🚧.
 
 ## 6. Shift management ❌
 
