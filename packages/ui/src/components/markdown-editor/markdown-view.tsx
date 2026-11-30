@@ -34,7 +34,18 @@ export function MarkdownView({ value, className }: MarkdownViewProps) {
     content: value,
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { class: cn(PROSE_CLASS, className) } },
+    editorProps: {
+      attributes: {
+        class: cn(PROSE_CLASS, className),
+        // Tiptap 3.35+ puts `role="textbox"` on EVERY editor element, editable
+        // or not, and lets `editorProps.attributes` override it. A read-only
+        // bulletin announcing as "edit text" tells a screen-reader user they
+        // can type into something they cannot. `none` restores the plain
+        // div semantics this view had before; the headings, lists and links
+        // inside keep their own roles.
+        role: "none",
+      },
+    },
   });
 
   // Re-render when the source markdown changes.
