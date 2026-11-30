@@ -3,10 +3,10 @@
 | Field                  | Value |
 | ---------------------- | ----- |
 | **Category**           | Product |
-| **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
+| **Doc status**         | `approved` — reviewed and approved as a Spec in #42 (2026-11-30); `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
 | **Requirement IDs**    | `CDB-036` |
-| **Owner / Updated**    | Repo maintainers, 2026-10-14 |
+| **Owner / Updated**    | Repo maintainers, 2026-11-30 |
 | **Depends on**         | Spec 03 / cluster-3 (`0032`) |
 
 ## Purpose
@@ -89,7 +89,7 @@ SQL helpers: `activeMembership()` / `formerMembership()` in `@quagga/db`.
   helper tests; web membership-archive-guard / roster store coverage
 - E2E: `e2e/specs/camp-lead/former-members.spec.ts` (archive removes camp
   access; restore returns a plain member without their custom role)
-- Spec status → `approved` when a reviewer accepts it as a Spec, `implemented` once the feature work merges
+- Spec status → `implemented` once the feature work merges
 
 ## Provenance
 
@@ -114,9 +114,8 @@ These are review notes; they do **not** change Behaviour above.
 - **Gap (leave after archive):** `leaveCamp` counts only active members, so a
   lead can archive everyone and then leave, leaving no lead and no way to
   restore anyone.
-- **Drift (coverage matrix):** `docs/technical-spec/requirements-coverage.md`
-  may still list `CDB-036` as ❌ relative to pre-port as-built — this cluster
-  is the implementation; flip coverage on merge.
+- **Resolved (coverage matrix):** `docs/technical-spec/requirements-coverage.md`
+  listed `CDB-036` as ❌; it is updated to ✅ in this PR.
 - **Note:** Restore strips custom roles by design (2026-09-28). That is
   intentional Behaviour, not a Gap against `CDB-036`’s “without permanently
   deleting historical records” — history remains on the archived row; live
