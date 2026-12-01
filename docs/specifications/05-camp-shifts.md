@@ -5,8 +5,8 @@
 | **Category**           | Product |
 | **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
-| **Requirement IDs**    | `CORE-003`; in-wave `SHIFT-001`, `SHIFT-002` (bounded repeat), `SHIFT-003`–`SHIFT-005`, `SHIFT-008`, `SHIFT-010`, `SHIFT-012`, `SHIFT-013`, `SHIFT-017`–`SHIFT-022`, `SHIFT-025`–`SHIFT-026` (as shipped) |
-| **Owner / Updated**    | Repo maintainers, 2026-10-14 |
+| **Requirement IDs**    | `CORE-003`; in-wave `SHIFT-001`, `SHIFT-002` (bounded repeat), `SHIFT-003`–`SHIFT-005`, `SHIFT-008`, `SHIFT-010`, `SHIFT-012`, `SHIFT-013`, `SHIFT-017`–`SHIFT-022`, `SHIFT-025` (as shipped) |
+| **Owner / Updated**    | Repo maintainers, 2026-12-01 |
 | **Depends on**         | Spec 04 / cluster-4 (`0033`) |
 
 ## Purpose
@@ -46,8 +46,8 @@ approval. This Spec is the ratification contract for that port
 - The holder MAY hand a shift to a specific campmate (accepter must accept)
   or offer it as needing a replacement for any eligible member to take
   (`decideHandTo` / `decideAcceptHandover` / `decideTakeOffered`).
-- Swaps and hand-ons MUST NOT require lead approval (`SHIFT-023` is **out of
-  scope** for this port — deliberate product choice, 2026-09-27/28).
+- Swaps and hand-ons MUST NOT require lead approval (`SHIFT-023` is
+  **deferred**, out of scope for this port — product choice, 2026-09-27/28).
 - The holder MUST remain on the shift until the moment it moves — a spot
   MUST NOT go silently empty.
 - Hand-on and offer are mutually exclusive on a row (DB check
@@ -94,8 +94,8 @@ Additive `0034_camp_shifts.sql`:
   (camp **project role** is the skill gate instead)
 - `SHIFT-009` compulsory/optional flag; `SHIFT-011` Village-wide shifts
 - `SHIFT-014`–`016` attendance / late cancel / no-show recording
-- `SHIFT-023` administrator approval for swaps (explicitly refused by this
-  port)
+- `SHIFT-023` administrator approval for swaps (deferred: not built in this
+  port; refusing it permanently would need a Decision Record)
 - `SHIFT-024`, `SHIFT-026`–`029` reminder channels (email / WhatsApp / SMS);
   attendance and reminders were dropped deliberately (source `a5aae27`)
 - Custom-role `manage_shifts` privilege (callout in `shifts.ts` — Ryan’s
@@ -120,20 +120,19 @@ These are review notes; they do **not** change Behaviour above.
 
 - **Drift (Requirements):** §6 closing prose and `SHIFT-023` imply swaps may
   need administrator approval and that replacements must meet role/skill
-  conditions. This port **implements** role/skill gates and **rejects** lead
-  approval for swaps by design. Treat `SHIFT-023` as Out of scope (above),
-  not as a silent Gap to fix in this PR.
+  conditions. This port **implements** role/skill gates and **defers** lead
+  approval for swaps. Treat `SHIFT-023` as Out of scope (above), not as a
+  silent Gap to fix in this PR.
 - **Gap (Requirements breadth):** Attendance, no-shows, Village open,
   compulsory flag, and non-in-app reminders (`SHIFT-014`–`016`, `011`, `009`,
   `027`–`029`) are unimplemented — listed Out of scope, not accidental
   omissions.
 - **Gap (edit after assignment):** `updateShift` (`shifts-store.ts`) does not
   re-check people already on a shift for clashes or the required role after
-  a lead changes its time or role. Document it or refuse the edit.
+  a lead changes its time or role. A member can therefore be left on a
+  shift that now clashes with another, or that needs a role they do not
+  hold. This is a known gap, not ruled behaviour.
 - **Gap (permissions):** Only structural lead/admin manage shifts; there is
   no `manage_shifts` custom-role grant yet (`packages/core/src/shifts.ts`
   header). Camps that want a “shift captain” custom role cannot grant manage
   without promoting to admin.
-- **Drift (coverage matrix):** `requirements-coverage.md` §6 may still mark
-  all `SHIFT-*` as ❌ from pre-port as-built — flip for the in-wave IDs on
-  merge.

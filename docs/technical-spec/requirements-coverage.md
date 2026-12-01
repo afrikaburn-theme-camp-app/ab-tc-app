@@ -49,8 +49,8 @@ Built: identity, camps and rosters, the annual registration and its review
 loop, questionnaires, bulletins and notifications, the supplier repository,
 an audit trail, wrangler assignment, and an in-app bug reporter — several of
 these (suppliers, the reporter, wranglers, bulletins) extend beyond what §1
-itself names. Not built: the camp-operations modules — shifts, budgets,
-tickets, layout.
+itself names. Camp shifts are partly built (§6). Not built: the other
+camp-operations modules — budgets, tickets, layout.
 
 **Deployment scope note:** the current build is single-organisation
 (one seeded `groups.kind='org'` row), single-edition-at-a-time, and
@@ -60,13 +60,13 @@ multi-tenancy that is not built.
 
 ## 2. Core modules — technical state 🚧
 
-**Requirement IDs:** ✅ CORE-009 · 🚧 CORE-001, CORE-005, CORE-010 · ❌ CORE-003, CORE-004, CORE-007, CORE-011 · ⚠️ CORE-002, CORE-006, CORE-008 _(Requirements §2)_
+**Requirement IDs:** ✅ CORE-009 · 🚧 CORE-001, CORE-003, CORE-005, CORE-010 · ❌ CORE-004, CORE-007, CORE-011 · ⚠️ CORE-002, CORE-006, CORE-008 _(Requirements §2)_
 
 | Module                                | State                                                                           | Doc                                                                                                                                              |
 | ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Camper onboarding                     | 🚧                                                                              | [`03-burner-bio-and-profiles.md`](03-burner-bio-and-profiles.md)                                                                                 |
 | Camper database / camp list           | ⚠️                                                                              | [`03-burner-bio-and-profiles.md`](03-burner-bio-and-profiles.md), [`04-camps-directory-invites-roster.md`](04-camps-directory-invites-roster.md) |
-| Shift management                      | ❌                                                                              | —                                                                                                                                                |
+| Shift management                      | 🚧                                                                              | [Spec 05](../specifications/05-camp-shifts.md)                                                                                                   |
 | Budget and financial tracking         | ❌                                                                              | [`20-payment-reference-tracking.md`](20-payment-reference-tracking.md)                                                                           |
 | Work Access Pass allocation           | 🚧                                                                              | [`06-registration-and-review.md`](06-registration-and-review.md)                                                                                 |
 | Ticket allocation                     | ⚠️                                                                              | —                                                                                                                                                |
@@ -184,17 +184,41 @@ than an onboarding flow), and build- and strike-team numbers (STATS-024/025)
 from members' own logistics. All six are 🚧: the counts still include
 deleted (sanitised) accounts — source fix `b3bcb7f` is not ported; see
 [Spec 03](../specifications/03-camp-roster-and-placement-notify.md). There
-are no per-camper statistics (STATS-001–016), and nothing counts things that
-do not exist yet (fees, shifts, tickets, passes).
+are no per-camper statistics (STATS-001–016), nothing counts shift sign-ups,
+and nothing counts things that do not exist yet (fees, tickets, passes).
 
 **Updated by port-wave cluster 3 (Spec 03).** STATS-017/018/019/022/024/025
 moved from ❌ to 🚧.
 
-## 6. Shift management ❌
+## 6. Shift management 🚧
 
-**Requirement IDs:** ❌ SHIFT-001–SHIFT-029 _(Requirements §6 — nothing built)_
+**Requirement IDs:** ✅ SHIFT-001, SHIFT-003–SHIFT-005, SHIFT-008, SHIFT-010, SHIFT-012, SHIFT-013, SHIFT-017–SHIFT-019, SHIFT-021, SHIFT-022, SHIFT-025 · 🚧 SHIFT-002, SHIFT-020 · ❌ SHIFT-006, SHIFT-007, SHIFT-009, SHIFT-011, SHIFT-014–SHIFT-016, SHIFT-023, SHIFT-024, SHIFT-026–SHIFT-029 _(Requirements §6)_
 
-Nothing exists — no shifts, no sign-ups, no attendance.
+Full detail: [Spec 05](../specifications/05-camp-shifts.md).
+
+**Updated by port-wave cluster 5 (Spec 05).** Shift management moved from ❌
+to 🚧 (CORE-003 with it). Structural leads and admins create, edit and delete
+shifts (date, start, duration, capacity, optional team and required camp
+project role, `open` or `assign` sign-up) and keep a starter team list.
+Members see every build, event and strike day, sign up for open shifts, see
+their own schedule, hand a shift to a named campmate or offer it for anyone
+eligible to take, and get an in-app notice when a lead assigns, removes,
+changes or cancels their shift. A replacement must accept and hold any
+required role before a spot moves, and the holder stays on the shift until
+it does.
+
+- 🚧 **SHIFT-002** (repeating shifts): a lead repeats a shift over a bounded
+  run of days (`SHIFT_MAX_REPEAT`), not an open-ended recurrence.
+- 🚧 **SHIFT-020** (request a swap): "swap" is a give-away or hand-on to a
+  named campmate, not a two-way exchange.
+- ❌ **SHIFT-023** (administrator approval for swaps): deferred. Swaps and
+  hand-ons need no lead approval in this port; building the approval step
+  later is still open.
+- ❌ **SHIFT-006/007** (shift lead, free-text skills), **SHIFT-009**
+  (compulsory flag), **SHIFT-011** (Village-wide shifts), **SHIFT-014–016**
+  (attendance, late cancellations, no-shows), **SHIFT-024** and
+  **SHIFT-026–029** (reminders on any channel): not built. A camp project
+  role stands in for skills (SHIFT-008).
 
 ## 7. Working budget 🚧
 
