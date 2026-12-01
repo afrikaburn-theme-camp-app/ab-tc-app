@@ -12,16 +12,13 @@ import {
 import { db, schema, withTransaction } from "@/lib/db";
 import { isDatabaseConfigured } from "@/lib/config";
 
-// THE CALLER `packages/core/src/id-retention.ts` WAS WRITTEN FOR AND NEVER GOT.
+// THE CALLER `packages/core/src/id-retention.ts` WAS WRITTEN FOR.
 //
 // That module owns the RULE — which editions have aged out, and what a purge
-// patch looks like — and says in its own header that the scheduled job applying
-// it is "a LATER task". `packages/db/src/schema.ts` says the same thing above
-// the two columns. Meanwhile ID fields were added to the carry-forward set, so
-// an SA ID or passport number now propagates into each new edition's bio. The
-// rule was tested; nothing ever ran it. On a live product under POPIA's
-// storage-limitation principle that is retention growing without bound, with
-// the control written down and switched off.
+// patch looks like. ID fields are in the carry-forward set, so an SA ID or
+// passport number propagates into each new edition's bio. Under POPIA's
+// storage-limitation principle, a rule with no caller is retention growing
+// without bound, with the control written down and switched off.
 //
 // This is that caller. It does the I/O the pure module refuses to do: select
 // the editions and the bios, hand them to `identifyPurgeableIdBios`, and apply
@@ -79,11 +76,18 @@ export async function sweepExpiredIdDocuments(
   if (!isDatabaseConfigured()) return empty;
 
   const editionRows = await db()
-    .select({ id: schema.editions.id, endDate: schema.editions.endDate })
+    .select({
+      id: schema.editions.id,
+      endDate: schema.editions.endDate,
+      // The active edition is never purged, whatever its end date says — see
+      // `isIdRetentionExpired`. Loaded here so the rule can apply it.
+      isActive: schema.editions.isActive,
+    })
     .from(schema.editions);
   const editions: RetentionEdition[] = editionRows.map((e) => ({
     id: e.id,
     endDate: e.endDate,
+    isActive: e.isActive,
   }));
 
   // EXPIRED EDITIONS FIRST, then the batch. Carry-forward copies ID ciphertext
@@ -146,7 +150,10 @@ export async function sweepExpiredIdDocuments(
   // happen, which is worse than no trail.
   try {
     await withTransaction(async (tx) => {
-      await tx
+      // COUNT WHAT THE UPDATE CHANGED, not what was found. Two overlapping runs
+      // can identify the same rows; the `isNotNull` guard means only one of them
+      // actually erases each row, and only that one may claim it in the audit.
+      const erased = await tx
         .update(schema.burnerBios)
         .set(buildIdPurgePatch())
         .where(
@@ -160,21 +167,23 @@ export async function sweepExpiredIdDocuments(
               isNotNull(schema.burnerBios.passportEncrypted),
             ),
           ),
-        );
+        )
+        .returning({ id: schema.burnerBios.id });
+      purged = erased.length;
 
       await tx.insert(schema.auditEvents).values({
         action: ID_PURGE_AUDIT_ACTION,
         subject: `editions:${editionIds.join(",")}`,
         meta: {
-          purgedBios: purgeable.length,
+          purgedBios: purged,
           editionIds,
           graceDays,
           sweptAt: now.toISOString(),
         },
       });
     });
-    purged = purgeable.length;
   } catch (err) {
+    purged = 0;
     // The whole batch rolled back — report every row as unpurged rather than
     // letting a caller infer success from an absence of failures.
     const error = err instanceof Error ? err.message : String(err);

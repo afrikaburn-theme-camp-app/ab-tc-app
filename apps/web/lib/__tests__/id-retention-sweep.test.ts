@@ -29,9 +29,9 @@ const NOW = new Date("2027-02-01T00:00:00Z");
 
 const EDITIONS = [
   // ended 2026-05-03 → grace elapsed 2026-06-02
-  { id: EXPIRED_EDITION, endDate: "2026-05-03" },
+  { id: EXPIRED_EDITION, endDate: "2026-05-03", isActive: false },
   // ends 2027-04-30 → nowhere near purgeable
-  { id: CURRENT_EDITION, endDate: "2027-04-30" },
+  { id: CURRENT_EDITION, endDate: "2027-04-30", isActive: true },
 ];
 
 // A SOURCE ASSERTION, because the db-mock cannot answer this one. `db()` and the
@@ -70,7 +70,7 @@ describe("sweepExpiredIdDocuments", () => {
     dbMock.queue(
       EDITIONS,
       [{ id: BIO_A, editionId: EXPIRED_EDITION, hasSaId: true, hasPassport: false }],
-      [], // the update
+      [{ id: BIO_A }], // the update's RETURNING
       [], // the audit insert
     );
 
@@ -128,7 +128,7 @@ describe("sweepExpiredIdDocuments", () => {
         { id: BIO_A, editionId: EXPIRED_EDITION, hasSaId: true, hasPassport: false },
         { id: BIO_B, editionId: EXPIRED_EDITION, hasSaId: false, hasPassport: true },
       ],
-      [],
+      [{ id: BIO_A }, { id: BIO_B }],
       [],
     );
 
@@ -191,7 +191,7 @@ describe("sweepExpiredIdDocuments", () => {
   });
 
   it("does not read any bios when no edition has aged out", async () => {
-    dbMock.queue([{ id: CURRENT_EDITION, endDate: "2027-04-30" }]);
+    dbMock.queue([{ id: CURRENT_EDITION, endDate: "2027-04-30", isActive: true }]);
 
     const result = await sweepExpiredIdDocuments(NOW);
 
@@ -212,6 +212,56 @@ describe("sweepExpiredIdDocuments", () => {
     });
     expect(dbMock.queriesOfKind("update")).toHaveLength(0);
     expect(dbMock.queriesOfKind("insert")).toHaveLength(0);
+  });
+
+  // REGRESSION (#45 review item 3): the purge decided on `end_date` alone and
+  // never read `editions.is_active`. A typo in the LIVE edition's end date
+  // (2026 for 2027) would have erased every current SA ID and passport — up to
+  // `limit` per run, irreversibly.
+  it("never purges the active edition, even when its end date is long past", async () => {
+    dbMock.queue([
+      { id: CURRENT_EDITION, endDate: "2026-04-30", isActive: true }, // typo'd year
+    ]);
+
+    const result = await sweepExpiredIdDocuments(NOW);
+
+    expect(result.identified).toBe(0);
+    expect(dbMock.queries, "no bios were even read for the live edition").toHaveLength(1);
+    expect(dbMock.queriesOfKind("update")).toHaveLength(0);
+  });
+
+  it("loads `is_active` with the editions so the rule can see it", async () => {
+    dbMock.queue(EDITIONS, []);
+
+    await sweepExpiredIdDocuments(NOW);
+
+    const projection = dbMock.queries[0]?.calls[0]?.args[0] as Record<string, unknown>;
+    expect(Object.keys(projection)).toContain("isActive");
+  });
+
+  // An overlapping run identified the same rows and erased them first. The
+  // `isNotNull` guard makes this run's UPDATE change nothing, so it must not
+  // claim those erasures — in its result or in the audit trail.
+  it("counts the rows the update changed, not the rows it found", async () => {
+    dbMock.queue(
+      EDITIONS,
+      [
+        { id: BIO_A, editionId: EXPIRED_EDITION, hasSaId: true, hasPassport: false },
+        { id: BIO_B, editionId: EXPIRED_EDITION, hasSaId: true, hasPassport: false },
+      ],
+      [{ id: BIO_B }], // BIO_A was already erased by the other run
+      [],
+    );
+
+    const result = await sweepExpiredIdDocuments(NOW);
+
+    expect(result.identified).toBe(2);
+    expect(result.purged).toBe(1);
+    expect(result.failures).toEqual([]);
+    const values = dbMock.writesTo(schema.auditEvents)[0]?.arg("values") as {
+      meta: Record<string, unknown>;
+    };
+    expect(values.meta.purgedBios).toBe(1);
   });
 
   it("honours a caller-supplied grace window", async () => {

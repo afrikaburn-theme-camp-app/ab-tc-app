@@ -8,13 +8,11 @@ import { isDatabaseConfigured } from "@/lib/config";
 // purpose + retention"). Finds every bio whose edition ended more than
 // ID_RETENTION_GRACE_DAYS ago and nulls its SA ID / passport ciphertext.
 //
-// WHY THIS EXISTS NOW. `packages/core/src/id-retention.ts` has owned the rule
-// since July and states in its header that the job applying it is "a LATER
-// task"; `packages/db/src/schema.ts` repeats that above the columns. The rule
-// had unit tests and no caller, while this branch adds ID fields to the
-// carry-forward set — so an identity document propagates into every new edition
-// and nothing ever removes it. A storage-limitation control that is written,
-// tested and never invoked is not a control.
+// WHY THIS EXISTS. `packages/core/src/id-retention.ts` owns the rule, and ID
+// fields are in the carry-forward set — so an identity document propagates into
+// every new edition and, without this route, nothing ever removes it. A
+// storage-limitation control that is written, tested and never invoked is not a
+// control.
 //
 // SHAPE COPIED FROM `../deletion-sweep`, deliberately. That route is the house
 // pattern for a destructive scheduled job: a route rather than a build step so
