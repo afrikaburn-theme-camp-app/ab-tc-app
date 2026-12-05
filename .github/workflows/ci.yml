@@ -49,6 +49,23 @@ jobs:
       - name: Refuse Aikido's safe-chain-test package
         run: ./scripts/verify-safe-chain.sh
 
+  # SHELL SCRIPTS THAT HOLD PRODUCTION-ADJACENT CREDENTIALS.
+  #
+  # scripts/neon-preview-cleanup.sh can delete branches in the Neon project
+  # whose primary branch is production. turbo never runs it, so without this
+  # job its guards (never primary/protected, exact name match, fail closed)
+  # would be pinned by nothing. Offline: curl/gh are stubbed, no secrets.
+  scripts-test:
+    name: shell script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: neon-preview-cleanup.sh
+        run: bash scripts/__tests__/neon-preview-cleanup.test.sh
+
   # WHETHER THE E2E FLEET IS IN SCOPE FOR THIS CHANGE.
   #
   # Fail-safe: default is run e2e. Skip only when EVERY file in base...HEAD
@@ -684,7 +701,7 @@ jobs:
   ci-pass:
     name: CI pass
     if: always()
-    needs: [scope, commitlint, safe-chain, ci, e2e, coverage]
+    needs: [scope, commitlint, safe-chain, scripts-test, ci, e2e, coverage]
     runs-on: ubuntu-latest
     steps:
       - name: Check every job passed
@@ -692,6 +709,7 @@ jobs:
           echo "change scope       : e2e=${{ needs.scope.outputs.e2e }} (job ${{ needs.scope.result }})"
           echo "commit conventions : ${{ needs.commitlint.result }}"
           echo "safe-chain canary  : ${{ needs.safe-chain.result }}"
+          echo "shell script tests : ${{ needs.scripts-test.result }}"
           echo "lint/typecheck/... : ${{ needs.ci.result }}"
           echo "e2e (all shards)   : ${{ needs.e2e.result }}"
           echo "coverage floors    : ${{ needs.coverage.result }}"
@@ -705,6 +723,7 @@ jobs:
           for job in \
             "scope:${{ needs.scope.result }}" \
             "safe-chain:${{ needs.safe-chain.result }}" \
+            "scripts-test:${{ needs.scripts-test.result }}" \
             "ci:${{ needs.ci.result }}" \
             "coverage:${{ needs.coverage.result }}"
           do

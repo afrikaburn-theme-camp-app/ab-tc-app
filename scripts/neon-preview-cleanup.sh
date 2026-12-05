@@ -30,6 +30,9 @@
 #   DRY_RUN=1                 print what would be deleted, delete nothing
 #   GRACE_HOURS               sweep only; default 24. Protects a preview made by
 #                             a manual workflow_dispatch before its PR is opened.
+#                             Measured from the branch's CREATION, not the PR's
+#                             close, so 0 is the value for clearing a known leak.
+#   GITHUB_STEP_SUMMARY       set by Actions; a run summary is appended to it.
 #
 # SAFETY: the Neon primary branch is PRODUCTION. A branch is only ever a
 # candidate when it is not primary, not default, not protected, and its name
@@ -78,6 +81,12 @@ curl_opts=(--connect-timeout 10 --max-time 30 --retry 3 --retry-delay 5)
 
 now_epoch="$(date -u +%s)"
 failures=0
+# For the run summary. Scheduled runs notify only whoever last edited the cron
+# line, so the summary is what makes a sweep's result visible to anyone else.
+deleted_branches=()
+deleted_envs=0
+kept_branches=0
+total_branches=0
 
 # --- Neon -----------------------------------------------------------------------
 
@@ -127,6 +136,7 @@ neon_delete_branch() {
   local id="$1" name="$2" attempt status
   if [ "$DRY_RUN" = "1" ]; then
     echo "  DRY_RUN: would delete Neon branch ${name} (id=${id})"
+    deleted_branches+=("$name")
     return 0
   fi
   # 423 Locked / 409 Conflict: Neon refuses while another operation on the
@@ -137,6 +147,7 @@ neon_delete_branch() {
     case "$status" in
       200 | 202)
         echo "  deleted Neon branch ${name} (id=${id})"
+        deleted_branches+=("$name")
         return 0
         ;;
       404)
@@ -193,6 +204,7 @@ vercel_delete_env() {
   local project_id="$1" eid="$2" branch="$3" code
   if [ "$DRY_RUN" = "1" ]; then
     echo "  DRY_RUN: would delete Vercel env ${eid} (gitBranch=${branch}) on ${project_id}"
+    deleted_envs=$((deleted_envs + 1))
     return 0
   fi
   code="$(curl -sS "${curl_opts[@]}" "${auth_vercel[@]}" -o /dev/null -w '%{http_code}' -X DELETE \
@@ -200,6 +212,7 @@ vercel_delete_env() {
   case "$code" in
     200 | 204 | 404)
       echo "  deleted Vercel env ${eid} (gitBranch=${branch}) on ${project_id}"
+      deleted_envs=$((deleted_envs + 1))
       ;;
     *)
       echo "::error::delete Vercel env ${eid} on ${project_id} returned HTTP ${code}"
@@ -217,8 +230,10 @@ cleanup_one() {
   # Captured first, not streamed through `< <(...)`: a failure inside process
   # substitution is invisible to `set -e`, and would read as "nothing to
   # delete", which is a silent leak.
-  local candidates
-  candidates="$(neon_list_branches | neon_preview_candidates)"
+  local branches candidates
+  branches="$(neon_list_branches)"
+  total_branches="$(printf '%s' "$branches" | jq 'length')"
+  candidates="$(printf '%s' "$branches" | neon_preview_candidates)"
 
   # Exact name match. A prefix match would also take `preview/<ref>-other`,
   # i.e. another PR's live preview database.
@@ -265,8 +280,10 @@ sweep() {
   }
 
   echo "Sweeping Neon preview branches (grace ${GRACE_HOURS}h)"
-  local candidates
-  candidates="$(neon_list_branches | neon_preview_candidates)"
+  local branches candidates
+  branches="$(neon_list_branches)"
+  total_branches="$(printf '%s' "$branches" | jq 'length')"
+  candidates="$(printf '%s' "$branches" | neon_preview_candidates)"
   local kept=0 swept=0
   while IFS=$'\t' read -r id name created; do
     [ -z "$id" ] && continue
@@ -284,6 +301,7 @@ sweep() {
     neon_delete_branch "$id" "$name" || failures=$((failures + 1))
   done <<<"$candidates"
   echo "  Neon: ${swept} swept, ${kept} kept"
+  kept_branches="$kept"
 
   while IFS= read -r project_id; do
     echo "Sweeping Vercel env on ${project_id}"
@@ -306,6 +324,42 @@ if [ "$SWEEP" = "1" ]; then
 else
   cleanup_one
 fi
+
+write_summary() {
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] || return 0
+  local verb="Deleted" suffix="" mode remaining b
+  if [ "$DRY_RUN" = "1" ]; then
+    verb="Would delete"
+    suffix=" (dry run)"
+  fi
+  if [ "$SWEEP" = "1" ]; then
+    mode="Sweep (grace ${GRACE_HOURS}h)"
+  else
+    mode="Cleanup for \`${HEAD_REF}\`"
+  fi
+  remaining=$((total_branches - ${#deleted_branches[@]}))
+  [ "$DRY_RUN" = "1" ] && remaining="$total_branches"
+  {
+    echo "### Neon preview cleanup: ${mode}${suffix}"
+    echo
+    echo "| | |"
+    echo "|---|---|"
+    echo "| ${verb} Neon branches | ${#deleted_branches[@]} |"
+    if [ "$SWEEP" = "1" ]; then
+      echo "| Preview branches kept (open PR or in grace) | ${kept_branches} |"
+    fi
+    echo "| ${verb} Vercel env rows | ${deleted_envs} |"
+    echo "| Branches in the Neon project afterwards (all kinds; this counts against the plan's branch limit) | ${remaining} |"
+    echo "| Failed deletions | ${failures} |"
+    if [ "${#deleted_branches[@]}" -gt 0 ]; then
+      echo
+      for b in "${deleted_branches[@]}"; do
+        echo "- \`${b}\`"
+      done
+    fi
+  } >>"$GITHUB_STEP_SUMMARY"
+}
+write_summary
 
 if [ "$failures" -gt 0 ]; then
   echo "::error::${failures} deletion(s) failed; see above"

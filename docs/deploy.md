@@ -176,7 +176,9 @@ Instead:
    has no open PR (after a 24 h grace), so a missed cleanup cannot leak forever.
    Run it by hand from the Actions tab (`workflow_dispatch`): give `head_ref` to
    clean one branch, or leave it empty to sweep; `dry_run` reports without
-   deleting.
+   deleting. The grace counts from a branch's creation, not its PR's close, so
+   to clear a known leak at once set `grace_hours` to `0`. If a preview fails
+   with "Neon branch limit reached", that is the fix.
 
 The deploy migrator runs against the preview branch — correct and desired: every
 preview migrates its own isolated copy, never production. Watch the build log for

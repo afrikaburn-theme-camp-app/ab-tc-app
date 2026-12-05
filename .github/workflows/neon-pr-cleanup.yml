@@ -37,12 +37,18 @@ name: Delete Neon branch for closed PR
 #   The job skips when Dependabot is the actor rather than going red on an
 #   empty key. If one ever does leak, the sweep takes it.
 #
-# Known gap the sweep covers: `pull_request` runs the workflow from the PR's
-# merge ref, which GitHub cannot refresh while the PR conflicts with main. A
-# conflicted PR closed unmerged may run a stale copy of this file, or none.
+# Suspected gap, NOT verified: `pull_request` runs the workflow from the PR's
+# merge ref, and GitHub cannot refresh that ref while the PR conflicts with
+# main, so closing a conflicted PR may run a stale copy of this file or none.
+# The sweep covers it either way.
 #
-# The cleanup job checks out the DEFAULT branch, not the PR, so the script that
-# holds the deletion credentials is always main's reviewed copy.
+# The cleanup job checks out the DEFAULT branch, not the PR, so a PR that
+# changes scripts/neon-preview-cleanup.sh cannot have that untested change run
+# on its own close. This is about accidents, not attacks: under
+# `pull_request` the workflow FILE still comes from the PR, so a same-repo
+# author could rewrite this job to do anything with these secrets. That is no
+# wider than neon-pr-preview.yml or CI already allow; same-repo authors have
+# write access, and fork PRs get no secrets.
 
 on:
   pull_request:
@@ -61,6 +67,16 @@ on:
         required: false
         type: boolean
         default: false
+      grace_hours:
+        description: >-
+          Sweep only. Skip preview branches created less than this many hours
+          ago. Counted from branch CREATION, not PR close, so use 0 to clear a
+          known leak right away.
+        required: false
+        # A string, not a number: `0 || '24'` would turn an explicit 0 back
+        # into 24 below, while the string '0' is truthy.
+        type: string
+        default: "24"
 
 # Least privilege — this workflow never writes to the repository.
 permissions:
@@ -125,5 +141,6 @@ jobs:
           VERCEL_PROJECT_IDS: ${{ secrets.VERCEL_PROJECT_IDS }}
           GH_TOKEN: ${{ github.token }}
           SWEEP: "1"
+          GRACE_HOURS: ${{ inputs.grace_hours || '24' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: bash scripts/neon-preview-cleanup.sh

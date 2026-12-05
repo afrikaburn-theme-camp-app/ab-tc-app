@@ -124,6 +124,12 @@ if [ -z "$branch_id" ] || [ "$branch_id" = "null" ]; then
         '.branches[] | select(.name == $n) | .id' | head -n1)"
     fi
     if [ -z "$branch_id" ] || [ "$branch_id" = "null" ]; then
+      # Quota exhaustion is the failure that has actually happened, every time
+      # because closed PRs leaked their preview branches. Say what to do.
+      if printf '%s' "${create_resp:-}" | jq -e '.code == "BRANCHES_LIMIT_EXCEEDED"' >/dev/null 2>&1; then
+        echo "::error::Neon branch limit reached, so no preview database for ${HEAD_REF}. Usually closed PRs whose preview branches were never deleted. Fix: Actions > 'Delete Neon branch for closed PR' > Run workflow, head_ref empty, dry_run ticked to see what would go; then again unticked (grace_hours 0 skips the 24h grace). Then re-run this job." >&2
+        exit 1
+      fi
       echo "::error::failed to create or find Neon branch ${BRANCH_NAME}" >&2
       printf '%s\n' "${create_resp:-}" >&2
       exit 1
