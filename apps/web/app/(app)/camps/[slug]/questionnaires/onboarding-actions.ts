@@ -390,8 +390,9 @@ export async function carryForwardOnboardingAction(
   }
   const edition = await getActiveEdition();
   if (!edition) return { ok: false, error: "No active edition is configured." };
-  // One carried draft per edition: a double-click or a second tab must not
-  // make two.
+  // One carried draft per edition. This is a check, then an insert, with no
+  // lock or unique index, so a double-click or a second tab can still make a
+  // second draft. Only drafts, never sends, so the effect is cosmetic.
   if ((await listOnboardingsForEdition(camp.id, edition.id)).length > 0) {
     return {
       ok: false,
