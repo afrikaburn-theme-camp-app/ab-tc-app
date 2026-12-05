@@ -3,10 +3,10 @@
 | Field                  | Value |
 | ---------------------- | ----- |
 | **Category**           | Product |
-| **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
+| **Doc status**         | `approved` — reviewed and approved as a Spec in #44; `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
-| **Requirement IDs**    | `ONBOARD-019`, `ONBOARD-020`; also touches `ONBOARD-015`–`018`, `ONBOARD-022` (carry-forward draft), `ONBOARD-023`–`025` (new campers / returning campers / camp leads — the tenure audience and the lead's totals); theme-camp only |
-| **Owner / Updated**    | Repo maintainers, 2026-10-14 |
+| **Requirement IDs**    | `ONBOARD-019`, `ONBOARD-020`; also touches `ONBOARD-015`, `ONBOARD-016` (video link card only), `ONBOARD-018`, `ONBOARD-022` (carry-forward draft), `ONBOARD-023`–`025` (new campers / returning campers / camp leads — the tenure audience and the lead's totals); theme-camp only |
+| **Owner / Updated**    | Repo maintainers, 2026-12-05 |
 | **Depends on**         | Spec 05 / cluster-5 (`0034`) |
 
 ## Purpose
@@ -97,6 +97,12 @@ questionnaire JSON — no new definition table.
 - Supplier portal onboarding (separate surface)
 - Platform burner bio onboarding gate (`/onboarding` bio flow) — already
   shipped; not this cluster
+- Video hosting and document upload (`ONBOARD-016` beyond a video link card,
+  `ONBOARD-017`): the preset's block set has neither (see Implementation gaps)
+- `ONBOARD-021` (prevent incomplete campers from being marked as fully
+  registered): there is no "fully registered" camper status for onboarding
+  to hold back. A blocking onboarding gates the member's app until it is done
+  (Behaviour), which is a different control
 
 ## Acceptance
 
@@ -104,7 +110,7 @@ questionnaire JSON — no new definition table.
 - E2E (when run): `e2e/specs/camp-lead/onboarding.spec.ts`
 - Unit: `packages/core` camp-onboarding tests; web onboarding-store /
   onboarding-actions tests
-- Spec status → `approved` when a reviewer accepts it as a Spec, `implemented` once the feature work merges
+- Spec status → `implemented` once the feature work merges
 
 ## Provenance
 
@@ -127,5 +133,5 @@ These are review notes; they do **not** change Behaviour above.
   by design (`ONBOARDING_BLOCK_KINDS`).
 - **Gap (Requirements breadth):** Video *upload* (`ONBOARD-016` as media
   host) is a link card only; document upload (`ONBOARD-017`) is not in the
-  preset block set. Document those as Out of scope rather than incomplete
-  preset bugs.
+  preset block set. Both are listed under Out of scope above, not treated
+  as preset bugs.
