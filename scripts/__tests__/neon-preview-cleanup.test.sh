@@ -37,7 +37,11 @@ body_to_null = "-o" in args
 mode = os.environ.get("STUB_MODE", "")
 log_path = os.environ["STUB_LOG"]
 
-now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+# "Young" fixtures are a minute old, not stamped "now": inside a 24h grace,
+# but strictly before the cutoff when GRACE_HOURS=0. Stamping them with the
+# stub's own clock raced the script's start time and failed on CI.
+young = time.time() - 60
+now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(young))
 old = "2026-11-01T00:00:00Z"
 
 def branch(id, name, created=old, **flags):
@@ -77,7 +81,7 @@ elif "/env" in url:
         status, body = 403, {"error": {"code": "forbidden"}}
     else:
         project = url.split("/projects/")[1].split("/")[0]
-        old_ms, now_ms = 1730000000000, int(time.time() * 1000)
+        old_ms, now_ms = 1730000000000, int(young * 1000)
         def env(id, git_branch, target=("preview",), created=old_ms, key="DATABASE_URL"):
             return dict(id=project + "-" + id, key=key, target=list(target),
                         gitBranch=git_branch, createdAt=created)
