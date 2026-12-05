@@ -3,10 +3,10 @@
 | Field                  | Value |
 | ---------------------- | ----- |
 | **Category**           | Product |
-| **Doc status**         | `in review` — shipped with the feature work in this PR; `approved` once a reviewer accepts it as a Spec, `implemented` when the feature work merges |
+| **Doc status**         | `approved` — reviewed and approved as a Spec in #43 (2026-12-01); `implemented` when the feature work merges |
 | **Normative language** | RFC 2119 / RFC 8174 applies |
 | **Requirement IDs**    | `CORE-003`; in-wave `SHIFT-001`, `SHIFT-002` (bounded repeat), `SHIFT-003`–`SHIFT-005`, `SHIFT-008`, `SHIFT-010`, `SHIFT-012`, `SHIFT-013`, `SHIFT-017`–`SHIFT-022`, `SHIFT-025` (as shipped) |
-| **Owner / Updated**    | Repo maintainers, 2026-12-01 |
+| **Owner / Updated**    | Repo maintainers, 2026-12-05 |
 | **Depends on**         | Spec 04 / cluster-4 (`0033`) |
 
 ## Purpose
@@ -107,7 +107,7 @@ Additive `0034_camp_shifts.sql`:
 - Gate: `pnpm -w exec turbo run lint typecheck test build` for touched workspaces
 - E2E (when run): `e2e/specs/camp-lead/shifts.spec.ts`
 - Unit: `packages/core` shifts tests + web shifts-store coverage
-- Spec status → `approved` when a reviewer accepts it as a Spec, `implemented` once the feature work merges
+- Spec status → `implemented` once the feature work merges
 
 ## Provenance
 
