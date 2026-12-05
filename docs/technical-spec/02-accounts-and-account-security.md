@@ -115,7 +115,8 @@ private (hard-locked, never public), AES-256-GCM encrypted at rest, used for
 nothing else — the lawful basis that makes the collection POPIA-defensible.
 
 The retention rule (`packages/core/src/id-retention.ts`) ages an edition's ID
-data out `ID_RETENTION_GRACE_DAYS` (30) after its end date, and
+data out `ID_RETENTION_GRACE_DAYS` (30) after its end date — never for the
+active edition (`editions.is_active`), whatever its end date says — and
 `identifyPurgeableIdBios` computes which rows qualify. As noted in Drift
 above, the purge runs from a daily cron (`apps/web/vercel.json`).
 

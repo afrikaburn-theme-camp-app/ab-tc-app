@@ -38,6 +38,9 @@ contract for the hardening cluster (Decision 017).
 - The pure rule in `@quagga/core` `id-retention` (`identifyPurgeableIdBios` /
   `buildIdPurgePatch`, grace `ID_RETENTION_GRACE_DAYS`) MUST have a scheduled
   caller that applies it.
+- The ACTIVE edition (`editions.is_active`) MUST NEVER be purged, whatever its
+  `end_date` says. A mistyped end date on the live edition must not make
+  current ID data purgeable (`isIdRetentionExpired` returns false for it).
 - Route `GET|POST /api/account/id-retention-sweep` MUST:
   - Require bearer auth (`ACCOUNT_SWEEP_SECRET` or `CRON_SECRET`), compared
     timing-safe; disabled when secret unset
@@ -48,6 +51,8 @@ contract for the hardening cluster (Decision 017).
   - Write a run-level audit marker `bio.id_retention_purge` (not per-burner
     “we erased your ID” rows)
   - Return non-success when any purge in the batch failed
+  - Count as purged (in the result and the audit marker) only the rows the
+    UPDATE actually changed, so overlapping runs never both claim one erasure
 - Vercel cron MUST schedule this path (daily) in `apps/web/vercel.json`.
 
 ### 3. Placement panel resync (regression guard)
