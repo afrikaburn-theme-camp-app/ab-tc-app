@@ -27,10 +27,14 @@ updates:
     # `better-auth` is pinned to an exact version deliberately (SECURITY.md,
     # AGENTS.md pins list) — it has a track record of high-severity auth
     # advisories and every bump needs a manual security read-through before
-    # merge, not an automated one. `@radix-ui/react-slot` is pinned because a
-    # newer version breaks typecheck/build. Review both manually.
+    # merge, not an automated one. Its scoped plugins (`@better-auth/passkey`,
+    # `@better-auth/utils`) ship from the same monorepo and must move together
+    # with the core pin in one deliberate PR, never ahead of it inside a
+    # minor-and-patch group. `@radix-ui/react-slot` is pinned because a newer
+    # version breaks typecheck/build. Review all of these manually.
     ignore:
       - dependency-name: "better-auth"
+      - dependency-name: "@better-auth/*"
       - dependency-name: "@radix-ui/react-slot"
 
   - package-ecosystem: github-actions
