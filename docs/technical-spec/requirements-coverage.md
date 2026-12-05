@@ -90,7 +90,7 @@ file to a questionnaire field, though not as camp-published media.
 
 ## 4. Camper database and camp list ⚠️
 
-**Requirement IDs:** ✅ CDB-027, CDB-030, CDB-031, CDB-032, CDB-035, CDB-037, CDB-038, CDB-040, CDB-041, CDB-043 · 🚧 CDB-011–CDB-014, CDB-033, CDB-039, CDB-042 · ❌ CDB-025, CDB-026, CDB-028, CDB-029, CDB-034, CDB-036 · ⚠️ CDB-001–CDB-010, CDB-015–CDB-024 _(Requirements §4)_
+**Requirement IDs:** ✅ CDB-027, CDB-030, CDB-031, CDB-032, CDB-035, CDB-036, CDB-037, CDB-038, CDB-040, CDB-041, CDB-043 · 🚧 CDB-011–CDB-014, CDB-033, CDB-039, CDB-042 · ❌ CDB-025, CDB-026, CDB-028, CDB-029, CDB-034 · ⚠️ CDB-001–CDB-010, CDB-015–CDB-024 _(Requirements §4)_
 
 Full detail and the Decision 008 drift note: [`03-burner-bio-and-profiles.md`](03-burner-bio-and-profiles.md).
 
@@ -122,6 +122,16 @@ see [Spec 03](../specifications/03-camp-roster-and-placement-notify.md).
   not name which fields are missing.
 - ❌ **CDB-028** (edit camper records) stays ❌: members edit only their own
   logistics; an admin editing another camper is out of scope.
+
+**Updated by port-wave cluster 4 (Spec 04).** ✅ **CDB-036** (archive campers
+without permanently deleting historical records) moved ❌ → ✅: a lead or
+co-lead can archive a member, who becomes a former member. Archiving revokes
+camp access everywhere (`activeMembership()`), while the row, roles held,
+logistics, questionnaire answers and audit trail are kept; restore brings the
+person back as a plain member. Known edge cases (restore through an invite,
+a questionnaire sent while an archive lands, a lead leaving after archiving
+everyone) are listed in
+[Spec 04](../specifications/04-archive-former-camp-members.md).
 
 ## 4a. Camper communications
 

@@ -45,3 +45,4 @@ remain under [`../technical-spec/`](../technical-spec/README.md).
 | [`01-access-expiry-carry-forward-projects-campmates.md`](01-access-expiry-carry-forward-projects-campmates.md) | `approved` | `SEC-019`, `PREVYR-*`, `CREATIVE-014/017/019`, `CORE-002`, `CDB-007` | — |
 | [`02-camp-announcements-and-direct-messages.md`](02-camp-announcements-and-direct-messages.md) | `approved` | `COMM-*` / bulletins spine | Spec 01 |
 | [`03-camp-roster-and-placement-notify.md`](03-camp-roster-and-placement-notify.md) | `approved` | roster logistics; placement notify | Spec 02 |
+| [`04-archive-former-camp-members.md`](04-archive-former-camp-members.md) | `approved` | membership archive | Spec 03 |
