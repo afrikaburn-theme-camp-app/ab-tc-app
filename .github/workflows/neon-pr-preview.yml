@@ -11,7 +11,7 @@ name: Neon preview branch for PR
 # from the PR head run before they land on main — needed to verify the monorepo
 # wiring on the first PR that introduces them. Secrets are only available to
 # same-repo PRs (forks get empty secrets and fail closed below).
-# Cleanup stays on pull_request_target (see neon-pr-cleanup.yml).
+# Cleanup is neon-pr-cleanup.yml: on PR close, plus a daily sweep.
 #
 # Dependabot is skipped on purpose. Under `pull_request`, Dependabot gets an
 # empty secret store, so NEON_API_KEY resolves to nothing and the job fails
