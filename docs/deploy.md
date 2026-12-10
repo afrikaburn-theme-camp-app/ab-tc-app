@@ -171,7 +171,14 @@ Instead:
    pooled + unpooled URLs onto **web, org and suppliers** as git-branch-scoped
    Preview env vars, and redeploys the previews so the migrator sees them.
 3. **Cleanup** — `.github/workflows/neon-pr-cleanup.yml` deletes that Neon branch
-   when the PR closes and removes the matching Vercel env rows.
+   when the PR closes and removes the matching Vercel env rows. A daily sweep in
+   the same workflow deletes any `preview/*` branch or env row whose git branch
+   has no open PR (after a 24 h grace), so a missed cleanup cannot leak forever.
+   Run it by hand from the Actions tab (`workflow_dispatch`): give `head_ref` to
+   clean one branch, or leave it empty to sweep; `dry_run` reports without
+   deleting. The grace counts from a branch's creation, not its PR's close, so
+   to clear a known leak at once set `grace_hours` to `0`. If a preview fails
+   with "Neon branch limit reached", that is the fix.
 
 The deploy migrator runs against the preview branch — correct and desired: every
 preview migrates its own isolated copy, never production. Watch the build log for
