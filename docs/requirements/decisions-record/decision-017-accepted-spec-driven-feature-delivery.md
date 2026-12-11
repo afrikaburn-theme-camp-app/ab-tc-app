@@ -60,7 +60,11 @@ The Specification file format itself remains provisional until the Product Owner
 - Review date: after the first feature delivered under this process.
 - Do not track people-to-do items in this corpus; engineering work stays on GitHub issues.
 
-## Amendment 1 (2026-11-15): Spec and implementation may share a PR
+## Amendment 1: Spec and implementation may share a PR
+
+**Status:** proposed, pending working group ratification. Drafted
+2026-11-15. Replace this line with the ratification date and a link once
+the working group accepts it.
 
 Raised in review of the first port-wave PR (#39), where the code was already
 built and tested in another repo and the Spec was written to ratify it.
